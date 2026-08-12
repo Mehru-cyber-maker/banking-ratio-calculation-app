@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reversible Precision Calculator</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="orb orb-a"></div>
+  <div class="orb orb-b"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 40 40" width="36" height="36">
+          <rect x="2" y="2" width="36" height="36" rx="10" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M12 20h16M20 12v16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="28" cy="12" r="2.2" fill="currentColor"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Reversible<span>Calc</span></h1>
+        <p>Exact reverse arithmetic · no float drift</p>
+      </div>
+    </div>
+    <div class="top-meta">
+      <span class="pill">Decimal engine</span>
+      <span class="pill muted">IEEE-754 comparison</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero-copy">
+      <h2>Divide, then multiply back — and land on the same number.</h2>
+      <p>
+        Ordinary computers store <code>100 ÷ 3</code> as a binary approximation. Multiplying that
+        approximation by 3 often yields <strong>99.999…</strong> instead of <strong>100</strong>.
+        When the answer has infinite digits, the solution is <strong>not</strong> more digits.
+        Keep the leftover remainder as a fraction. Then cut-decimal × divisor + leftover is always the original.
+      </p>
+    </section>
+
+    <section class="workspace">
+      <article class="panel calc-panel">
+        <div class="panel-head">
+          <h3>Workspace</h3>
+          <div class="mode-toggle" role="tablist">
+            <button class="mode active" data-mode="divide" type="button">Divide → restore</button>
+            <button class="mode" data-mode="free" type="button">Free calculator</button>
+          </div>
+        </div>
+
+        <form id="form" autocomplete="off">
+          <div class="fields divide-fields">
+            <label>
+              <span>Dividend</span>
+              <input id="dividend" inputmode="decimal" value="100" />
+            </label>
+            <span class="op-glyph">÷</span>
+            <label>
+              <span>Divisor</span>
+              <input id="divisor" inputmode="decimal" value="3" />
+            </label>
+          </div>
+
+          <div class="fields free-fields hidden">
+            <label class="wide">
+              <span>Expression (e.g. 12.5 + 7.5 × 2)</span>
+              <input id="expression" value="100 ÷ 3" />
+            </label>
+          </div>
+
+          <div class="precision-row">
+            <label>
+              <span>Display decimals</span>
+              <input id="places" type="range" min="0" max="24" value="12" />
+            </label>
+            <output id="placesOut">12</output>
+            <label class="check">
+              <input type="checkbox" id="trimZeros" checked />
+              Trim trailing zeros
+            </label>
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="primary">Calculate</button>
+            <button type="button" id="swap" class="ghost">Swap operands</button>
+            <button type="button" id="clear" class="ghost">Clear</button>
+          </div>
+        </form>
+
+        <div class="result-block" id="resultBlock">
+          <div class="result-label">Quotient — infinite / repeating form</div>
+          <div class="result-value" id="quotient">—</div>
+          <div class="repeat-meta" id="repeatMeta"></div>
+          <div class="frac-row">
+            <div>
+              <div class="result-label">Exact fraction</div>
+              <div class="frac" id="fraction">—</div>
+            </div>
+            <div>
+              <div class="result-label">Kind</div>
+              <div class="kind" id="kind">—</div>
+            </div>
+          </div>
+          <div class="restore">
+            <div>
+              <div class="result-label">Restore: quotient × divisor</div>
+              <div class="result-value restore-val" id="restored">—</div>
+            </div>
+            <div class="badge" id="matchBadge">—</div>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel solution-panel">
+        <h3>The solution when digits never end</h3>
+        <ol class="steps">
+          <li>
+            <strong>Never trust the printed decimal alone.</strong>
+            If you stop at 33.3 or 33.333333, you already threw digits away.
+            Those missing digits are why <code>33.3 × 3 = 99.9</code>, not 100.
+          </li>
+          <li>
+            <strong>Keep the leftover remainder.</strong>
+            Division is <em>quotient + remainder / divisor</em>.
+            The leftover is a finite fraction even when the decimal is infinite.
+          </li>
+          <li>
+            <strong>Restore with both parts:</strong>
+            <code>(cut decimal × divisor) + leftover = original</code>
+          </li>
+        </ol>
+        <div class="solution-live" id="solutionLive"></div>
+      </article>
+
+      <article class="panel compare-panel">
+        <h3>Why this exists</h3>
+        <div class="compare">
+          <div class="col bad">
+            <header>Native JavaScript</header>
+            <code id="nativeLine">100 / 3</code>
+            <div class="num" id="nativeQ">—</div>
+            <div class="sub">× divisor → <span id="nativeR">—</span></div>
+            <div class="fail" id="nativeOk">—</div>
+          </div>
+          <div class="col good">
+            <header>ReversibleCalc</header>
+            <code id="exactLine">100 ÷ 3</code>
+            <div class="num" id="exactQ">—</div>
+            <div class="sub">× divisor → <span id="exactR">—</span></div>
+            <div class="ok" id="exactOk">—</div>
+          </div>
+        </div>
+        <p class="footnote">
+          We store the quotient as an exact rational (numerator / denominator) plus a
+          decimal expansion. Display may round for the eye; the stored value never loses
+          the original dividend.
+        </p>
+      </article>
+    </section>
+
+    <section class="history-wrap">
+      <div class="panel-head">
+        <h3>Session history</h3>
+        <button type="button" id="clearHist" class="ghost sm">Clear history</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Expression</th>
+              <th>Quotient</th>
+              <th>Restored</th>
+              <th>Native restore</th>
+              <th>Exact?</th>
+            </tr>
+          </thead>
+          <tbody id="history"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    ReversibleCalc · exact reverse of division · built for professional verification work
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
